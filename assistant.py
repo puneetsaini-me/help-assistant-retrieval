@@ -35,7 +35,16 @@ class Assistant:
 
     def ask(self, question, tenant, version):
         """Answers a question from a customer of `tenant`, who uses `version` of the product."""
-        hits = self.index.search(embed(question), self.k)
+        hits = self.index.search(
+            embed(question),
+            self.k,
+            filter_fn=lambda chunk: (
+                chunk.tenant == tenant
+                and version in chunk.versions
+                and chunk.status == "published"
+                and chunk.audience == "customers"
+            ),
+        )
         passages = "\n".join(f"[{i}] ({hit.payload.article_id}) {hit.payload.text}" for i, hit in enumerate(hits, 1))
         text = self.complete(PROMPT.format(passages=passages, question=question))
         return Answer(text=text, sources=[hit.payload.article_id for hit in hits])

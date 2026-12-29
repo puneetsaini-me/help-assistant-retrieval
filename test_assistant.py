@@ -38,6 +38,33 @@ class AssistantTest(unittest.TestCase):
         self.assertIn("acme-api-keys-v2", answer.text)
         self.assertNotIn("acme-api-keys-v1", answer.sources)
 
+    def test_does_not_return_another_tenant_or_staff_articles(self):
+        answer = self.assistant.ask(
+            "How do I rotate customer API keys from the admin console?",
+            tenant="globex",
+            version="v2",
+        )
+        self.assertEqual(answer.text, DONT_KNOW)
+        self.assertNotIn("globex-api-keys-internal", answer.sources)
+
+    def test_does_not_return_articles_for_another_version(self):
+        answer = self.assistant.ask(
+            "How do I reset my API key?",
+            tenant="acme",
+            version="v3",
+        )
+        self.assertEqual(answer.text, DONT_KNOW)
+        self.assertEqual(answer.sources, [])
+
+    def test_does_not_return_archived_articles(self):
+        answer = self.assistant.ask(
+            "How do I set up single sign-on?",
+            tenant="acme",
+            version="v2",
+        )
+        self.assertIn("acme-sso", answer.sources)
+        self.assertNotIn("acme-sso-old", answer.sources)
+
 
 if __name__ == "__main__":
     unittest.main()
